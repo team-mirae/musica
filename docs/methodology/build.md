@@ -85,7 +85,7 @@ The goal is a byte-identical `.wasm` on every machine, so the content hash and c
 
 - `build-essential` is needed only because native `cargo test` binaries need a linker; the wasm build uses rust-lld.
 - Rust is deliberately not baked into the image, so the check exercises the same on-the-fly install a Vercel build uses.
-- `.dockerignore` excludes all build outputs, so nothing from the host leaks in.
+- **The build context is `git archive HEAD`:** exactly the committed tree, as Vercel's git builds see it. Uncommitted and git-ignored files (including empty folders that exist only locally) cannot leak in. Commit before running the check. The first deploy from git failed because `apps/web/lib/` existed only locally; building from the archive catches that class of bug.
 
 Run it before changing toolchains, the build scripts or dependencies.
 

@@ -12,6 +12,6 @@
     "typecheck": "pnpm -r run typecheck",
     "dev": "pnpm --filter @musica/audio run build && pnpm --filter web run dev",
     "icons": "pnpm --filter web run icons",
-    "docker:check": "docker build -f docker/build.Dockerfile -t musica-build-check ."
+    "docker:check": "git archive --format=tar HEAD | docker build -f docker/build.Dockerfile -t musica-build-check -"
   }
 }
