@@ -2,14 +2,16 @@
 
 A classical music scoring format and program, built from scratch with an agent-first editing interface.
 
-- App (PWA): https://musica.teammirae.com
+- App (PWA): https://musica.teammirae.com (Vercel)
 - MCP server: https://musica.teammirae.com/mcp
+- Accounts: https://auth.teammirae.com, the shared team-mirae sign-in service (`team-mirae/mirae-auth`, private)
+- Backend: the musica API and PostgreSQL run on AWS EC2 (t4g, Seoul) next to mirae-auth
 - Code: `team-mirae/musica` (MIT). Format spec: `team-mirae/musica-file` (CC0). Name and logo: [TRADEMARK.md](../TRADEMARK.md).
 
 ## Order
 
 1. Brand (done: direction **Staff**, see [brand/](../brand/README.md))
-2. Foundation
+2. Foundation (monorepo and PWA shell done; next: EC2 backend and sign-in through mirae-auth)
 3. Format v0
 4. Edit ops and the agent interface (MCP)
 5. Engraving v0
@@ -25,21 +27,23 @@ Done. Remaining: outline the wordmark to SVG paths, generate PNG icons (192, 512
 
 ## 2. Foundation
 
-- pnpm monorepo:
-  - `packages/format`: parser, serializer, validator
-  - `packages/core`: score model and edit ops
-  - `packages/engrave`: layout and SVG rendering
-  - `packages/audio`: interpretation and synthesis
-  - `packages/mcp`: MCP tool definitions
-  - `apps/web`: Next.js app
-- Vercel project, domain `musica.teammirae.com`.
-- PWA from day one: manifest, service worker, installable, offline shell.
-- **Auth: WebAuthn only, no passwords.**
-  - Sign up with a username plus a first passkey or hardware key.
-  - Accounts can hold several credentials; add and revoke them in settings.
-  - Hardware keys are roaming authenticators with user verification required.
-  - No email means no email recovery: the app nudges users to register a second credential and issues one-time recovery codes.
-- Postgres from the Vercel Marketplace (users, credentials, scores, op log). Blob storage for score exports.
+Done:
+
+- pnpm monorepo with `packages/format`, `packages/audio` and `apps/web`. `packages/core`, `engrave` and `mcp` are created when their phase starts.
+- PWA shell on Next.js: manifest, icons, service worker, footer watermark.
+- Reproducible build, checked in Docker. See [methodology/build.md](methodology/build.md).
+
+Remaining:
+
+- **Hosting is split:**
+  - **Vercel** serves the web app (static PWA, CDN) at `musica.teammirae.com`.
+  - **AWS EC2** runs the backend: the musica API (scores, op log, MCP server) and PostgreSQL. It shares one t4g.medium instance with mirae-auth, with separate databases and roles. Infrastructure, backups, deploys and monitoring are planned in `team-mirae/mirae-auth` docs/PLAN.md.
+  - The browser reaches the API through Vercel rewrites from `musica.teammirae.com/api/*` and `/mcp` to the EC2 host, so everything stays on one origin (no CORS, first-party cookies).
+  - **Risk:** MCP's Streamable HTTP keeps responses open (server-sent events). If proxying long-lived streams through Vercel rewrites proves unreliable, `/mcp` moves to its own host on EC2 (for example `mcp.musica.teammirae.com`), announced in the protected resource metadata.
+- **Auth moves to mirae-auth:**
+  - Sign-up and sign-in (username plus passkeys or hardware keys, recovery codes) live at auth.teammirae.com.
+  - musica signs users in with OpenID Connect (code + PKCE). The musica backend holds the tokens; the browser gets an HttpOnly session cookie on musica.teammirae.com.
+  - musica stores only the user's stable subject id and display username, no credentials.
 
 ## 3. Format v0 (`.musica`)
 
@@ -89,7 +93,8 @@ Key signatures, clefs (including C clefs), grace notes, tuplets, ornaments, arti
 - Every change, from a person or an agent, is a typed op (`insert_events`, `transpose`, `set_tempo`, `add_slur`, …) applied as a transaction on a known score version. The op log gives undo, history, who made each change, and offline sync.
 - Agent edits arrive as **proposals**, drawn in signal orange over the score. You accept or reject them, whole or in part.
 - MCP server at `musica.teammirae.com/mcp`:
-  - Streamable HTTP transport. OAuth 2.1 as the MCP spec requires, with musica as the authorization server; you approve each client with your passkey.
+  - Streamable HTTP transport, served from the musica API on EC2.
+  - OAuth 2.1 as the MCP spec requires. **auth.teammirae.com is the authorization server**: MCP clients sign in there with a passkey and approve access on a consent screen. musica only validates the access tokens (issuer, audience `https://musica.teammirae.com/mcp`, expiry, scopes) and publishes OAuth Protected Resource Metadata pointing to auth.teammirae.com.
   - Tools: `list_scores`, `read` (a range of bars as `.musica` text), `apply_ops`, `propose_ops`, `validate`, `query` (search, range and voice-leading checks such as parallel fifths in SATB), `render` (SVG/PNG of a range), `perform` (the interpreted performance of a range as data; no audio, which is only generated on the user's device).
 - The in-app agent panel uses the same tools, with models through Vercel AI Gateway.
 
