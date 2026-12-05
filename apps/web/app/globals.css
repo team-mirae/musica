@@ -1,0 +1,57 @@
+/* Brand tokens: brand/tokens.css is the source of truth; keep these in sync. */
+:root {
+  --ultramarine: #1F35C9;
+  --signal: #FF5A36;
+  --signal-ink: #B53212;
+  --signal-wash: #FFF1EC;
+  --ink: #0E1330;
+  --slate: #4A5070;
+  --mist: #EEF0FB;
+  --ground: #FFFFFF;
+  --text: var(--ink);
+  --muted: var(--slate);
+  --panel: var(--mist);
+  --action: var(--ultramarine);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0E1330;
+    --text: #FFFFFF;
+    --muted: #B9BFDB;
+    --panel: #18204A;
+    --action: #5468F0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 16px/1.55 var(--font-inter), system-ui, sans-serif;
+}
+
+h1,
+h2 {
+  font-family: var(--font-outfit), var(--font-inter), sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}

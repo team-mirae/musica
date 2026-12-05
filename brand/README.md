@@ -52,6 +52,10 @@ Rule: **signal orange means "not yet accepted"**. Never use it for decoration, e
 | JetBrains Mono | `.musica` source, code | OFL |
 | Bravura | All music glyphs (SMuFL) | OFL |
 
+## Footer watermark
+
+Every page ends with `built by team-mirae`, all lowercase, centred, 13 px, in the secondary text colour. `team-mirae` links to https://teammirae.com. On hover or keyboard focus the link turns Mirae Research red (`#9f0000`). On the dark theme, where that red fails contrast as text, it becomes a red tile with paper (`#f6f5f2`) text, as Mirae Research's own rules require.
+
 ## Voice
 
 Short, precise, calm. Use the language of musicians and editors: score, part, bar, proposal, accept. Avoid tech jargon in the interface.

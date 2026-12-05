@@ -64,6 +64,10 @@ Specified in `team-mirae/musica-file`.
 - Lyrics attach to a voice, with several verses, syllable hyphens and melismas.
 - Each part declares its instrument, which gives its range, transposition and default sound. The validator flags notes out of range (for example, a soprano part above C6).
 
+**Tuning**
+
+- Tuning declarations (system, reference pitch, temperament or tonic or table, part offset) for the whole score, a part, or from a given bar. Per-note cents offsets. Nothing about tuning is inferred.
+
 **Tempo**
 
 - Tempo marks carry display text and a playback value separately: "Allegro" with ♩ = 132, or the text alone with a default value.
@@ -111,7 +115,7 @@ Turns the notation into timed performance events, richer than MIDI:
 - Grace notes before or on the beat. Arpeggiated chords.
 - Pedal (sustain, una corda), string techniques (pizzicato, arco, tremolo, harmonics, con sordino, divisi), brass mutes.
 - Transposing instruments sounded at concert pitch.
-- **Tuning:** reference pitch (A = 440, 415, 430, 466) and temperaments (equal, quarter-comma meantone, Werckmeister III, Vallotti, Kirnberger III), which matter for harpsichord and organ.
+- **Tuning, always explicit:** declared in the score (whole score, part, or from a bar), never inferred from the key signature and never corrected. Systems: keyboard temperaments derived from tempered fifths (equal, quarter-comma meantone, Werckmeister III, Vallotti, Kirnberger III, or custom), **just intonation** with pure ratios above a declared tonic (default five-limit table or custom ratios), and free cents tables. Any reference pitch (A = 440, 415, 430, 466…). Part-wide and per-note cents offsets allow intentional mistuning. Adaptive just intonation (each chord tuned pure as it sounds) is planned, also declared explicitly. Details: [methodology/audio-tuning.md](methodology/audio-tuning.md).
 - Light humanisation (timing and velocity), off by default.
 
 Interpretation is cheap and deterministic, so it also runs on the server for agents (see Interfaces).

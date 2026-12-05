@@ -1,0 +1,26 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/copy-audio.mjs && next dev",
+    "build": "node scripts/copy-audio.mjs && next build",
+    "start": "next start",
+    "typecheck": "node scripts/copy-audio.mjs && next typegen && tsc --noEmit",
+    "icons": "node scripts/icons.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@musica/audio": "workspace:*",
+    "@musica/format": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5",
+    "sharp": "0.35.6"
+  }
+}

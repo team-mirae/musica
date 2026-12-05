@@ -1,0 +1,6 @@
+# Pinned so every machine (local, Docker, Vercel) builds a byte-identical
+# engine. See docs/methodology/build.md.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+targets = ["wasm32-unknown-unknown"]

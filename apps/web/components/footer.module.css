@@ -1,0 +1,41 @@
+.footer {
+  padding: 24px max(5vw, 16px) 32px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: lowercase;
+}
+
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  padding: 2px 3px;
+  border-radius: 4px;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+/* Mirae Research red (#9f0000) on hover. On light grounds it is the text
+   colour (8.5:1 on white). Mirae's rules never put the red as text on dark
+   grounds (about 2:1), so there it becomes a filled tile with paper text. */
+.link:hover,
+.link:focus-visible {
+  color: #9f0000;
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-color-scheme: dark) {
+  .link:hover,
+  .link:focus-visible {
+    color: #f6f5f2;
+    background: #9f0000;
+    text-decoration-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+}

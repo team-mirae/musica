@@ -1,0 +1,17 @@
+{
+  "name": "musica",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 run build",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck",
+    "dev": "pnpm --filter @musica/audio run build && pnpm --filter web run dev",
+    "icons": "pnpm --filter web run icons",
+    "docker:check": "docker build -f docker/build.Dockerfile -t musica-build-check ."
+  }
+}

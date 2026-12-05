@@ -1,0 +1,23 @@
+{
+  "name": "@musica/audio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./dist/*": "./dist/*"
+  },
+  "scripts": {
+    "build": "node scripts/build-synth.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node scripts/build-synth.mjs && vitest run && node scripts/rust.mjs cargo test --manifest-path synth/Cargo.toml --quiet"
+  },
+  "dependencies": {
+    "@musica/format": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "typescript": "^5",
+    "vitest": "5.1.2"
+  }
+}
