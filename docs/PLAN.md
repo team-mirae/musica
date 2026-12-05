@@ -8,10 +8,34 @@ A classical music scoring format and program, built from scratch with an agent-f
 - Hosting: everything on Vercel. Web app, session API and MCP server in one Next.js project, with Upstash Redis (Vercel Marketplace) for short-lived session state
 - Code: `team-mirae/musica` (MIT). Format spec: `team-mirae/musica-file` (CC0). Name and logo: [TRADEMARK.md](../TRADEMARK.md).
 
+## Status (2026-12-06)
+
+Version 0.1 is live at musica.teammirae.com, and every phase below has a working first version:
+
+| Phase | State |
+|---|---|
+| 1. Brand | Done |
+| 2. Foundation | Done: monorepo, PWA, Vercel, accountless sessions |
+| 3. Format v0.1 | Done: spec in musica-file; parser, validator, canonical serializer |
+| 4. Edit ops and MCP | Done: transactional ops, proposals, six MCP tools |
+| 5. Engraving v0.1 | Done: single-page SVG with multi-voice, beams, lyrics, spanners. Limitations in methodology/engraving.md |
+| 6. Audio engine v0.1 | Interpretation done (tempo map, fermatas, dynamics, ornaments, explicit tuning, WAV and MIDI export). Synthesis: organ only; every family plays on interim organ registrations |
+| 7. Editor v0.1 | Done: score view, bar and source editing, proposals with preview, playback, exports |
+| 8. Later | Below |
+
+**Next, in order:**
+
+1. Synthesis models per family (plucked strings and harpsichord, then mallets, piano, winds, brass, strings, voices).
+2. Format 0.2: repeats and voltas, D.C./D.S., figured bass, cue notes, ossias, editorial markings, cross-staff notes, nested tuplets.
+3. Engraving: collision avoidance, courtesy accidentals, multi-page layout.
+4. Adaptive just intonation.
+5. Note-level editing by keyboard and mouse.
+6. Part extraction, and PDF/MusicXML/MEI export.
+
 ## Order
 
 1. Brand (done: direction **Staff**, see [brand/](../brand/README.md))
-2. Foundation (monorepo and PWA shell done; next: Vercel project, domain and sessions)
+2. Foundation
 3. Format v0
 4. Edit ops and the agent interface (MCP)
 5. Engraving v0
@@ -53,7 +77,7 @@ One Next.js project at `musica.teammirae.com` (teammirae.com's DNS is already on
 - `@upstash/ratelimit` provides the per-IP and per-session rate limits.
 - No relational database is needed, because there are no accounts.
 
-**Live updates to the browser:** server-sent events from a function that tails the session's stream.
+**Live updates to the browser:** the browser polls a revision counter every 2 s while visible (methodology/sessions.md explains why polling beats server-sent events here).
 
 - A function stays open up to its maximum duration (300 s by default). The browser reconnects automatically and resumes from its last op id, so the limit is invisible to the user.
 - WebSockets on Vercel Functions are an option later if two-way latency matters.
@@ -68,7 +92,7 @@ There are no accounts, sign-ins or cookies identifying people.
 
 - **A session** is one score being worked on together by a person and their agents. Opening a score (or pressing "Connect an agent") creates a session.
 - **Passphrase:** the server generates a new random passphrase for every session.
-  - 6 words from the EFF large wordlist (7,776 words): about 77 bits of entropy, e.g. `velvet-orbit-canyon-lantern-mosaic-thrush`.
+  - 7 words from the BIP-39 English wordlist (2,048 words): 77 bits of entropy (see methodology/sessions.md for why not EFF).
   - Shown in the app with a copy button and a ready-to-paste line for the coding agent.
   - **The passphrase is the only key.** Anyone holding it can read and propose edits to that session's score, so the app says so next to it.
 - **The agent passes the passphrase in every MCP tool call** (a `session` argument). The server is stateless per call, so a lost or restarted MCP connection loses nothing.
@@ -81,12 +105,12 @@ There are no accounts, sign-ins or cookies identifying people.
   - The server keeps the session's score and op log only while the session lives, keyed by a SHA-256 hash of the passphrase. The passphrase itself is never stored.
   - Expired sessions are deleted. Nothing about the user is stored, because there is nothing to store.
 - **Sync:** the browser and agents exchange ops through the server.
-  - The browser holds a server-sent events connection while open and catches up from the op log on reconnect.
+  - The browser polls while open and catches up on reconnect.
   - Agents can keep working while the tab is closed; their proposals wait in the session until it expires.
 - **Safety without accounts:**
   - **Agent edits are proposals by default**, which the user accepts or rejects in the app. A per-session switch can let the agent apply edits directly.
   - Passphrases never appear in URLs, tool results or logs (the `session` argument is redacted before logging).
-  - Rate limits per IP make guessing hopeless: with a million live sessions, an attacker making 10 guesses a second would need about 700 million years on average to hit one.
+  - Rate limits per IP (30 failed lookups a minute) make guessing hopeless: with a million live sessions, one IP would need about 10 billion years on average to hit one.
   - Size limits on scores and op logs, and a cap on sessions per IP.
 - **Second device:** typing the passphrase into musica on another device joins the same session.
 

@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Bravura;
+  src: url("/fonts/Bravura.woff2") format("woff2");
+  font-display: block;
+}
+
 /* Brand tokens: brand/tokens.css is the source of truth; keep these in sync. */
 :root {
   --ultramarine: #1F35C9;

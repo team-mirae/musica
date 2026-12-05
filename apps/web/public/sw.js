@@ -5,8 +5,8 @@
 //   is played and works offline from then on);
 // - /icons: stale-while-revalidate (served from cache at once, refreshed in
 //   the background).
-const CACHE = "musica-v1";
-const SHELL = ["/", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "musica-v2";
+const SHELL = ["/", "/edit", "/fonts/Bravura.woff2", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -61,8 +61,9 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/mcp") return;
   if (request.mode === "navigate") return event.respondWith(networkFirst(request));
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/audio/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/audio/") || url.pathname.startsWith("/fonts/")) {
     return event.respondWith(cacheFirst(request));
   }
   if (url.pathname.startsWith("/icons/")) {

@@ -8,7 +8,23 @@ A classical music scoring program with an agent-first editing interface.
 
 ## Status
 
-Early planning. See [docs/PLAN.md](docs/PLAN.md) and [brand/](brand/README.md).
+Version 0.1 is live: a score editor with an engraver, a synthesis engine (organ), accountless agent sessions and an MCP server.
+
+- Plan and status: [docs/PLAN.md](docs/PLAN.md)
+- How everything works: [docs/README.md](docs/README.md)
+- Brand: [brand/](brand/README.md)
+
+## Develop
+
+```
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm test
+pnpm build
+pnpm docker:check # clean-room build of the committed tree
+```
+
+Needs Node 26 and Rust (rustup). Without Redis credentials, sessions use an in-memory store.
 
 ## License
 

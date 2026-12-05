@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     useOffline: true,
   },
   // Workspace packages ship TypeScript source; Next compiles them.
-  transpilePackages: ["@musica/audio", "@musica/format"],
+  transpilePackages: ["@musica/audio", "@musica/core", "@musica/engrave", "@musica/format"],
   async headers() {
     return [
       {

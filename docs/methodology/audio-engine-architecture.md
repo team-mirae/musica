@@ -6,7 +6,7 @@ Only on the user's device. The server never renders audio, so audio costs us no 
 
 ## Two stages
 
-1. **Interpretation** (TypeScript, `packages/audio/src`): score → timed performance events. Covers tempo maps, repeats, dynamics curves, articulations, ornaments and tuning. Its output contains frequencies in hertz, so tuning is fully decided here. So far, tuning is implemented (audio-tuning.md).
+1. **Interpretation** (TypeScript, `packages/audio/src`): score → timed performance events. Covers tempo maps, repeats, dynamics curves, articulations, ornaments and tuning. Its output contains frequencies in hertz, so tuning is fully decided here. Implemented: tuning (audio-tuning.md) and the full score interpretation (audio-interpretation.md).
 2. **Synthesis** (Rust → WebAssembly, `packages/audio/synth`): events → stereo audio. No samples: every sound is computed by a model. So far, the pipe organ is implemented (audio-organ.md).
 
 ## The engine's interface (C ABI)
@@ -14,7 +14,7 @@ Only on the user's device. The server never renders audio, so audio costs us no 
 | Function | Purpose |
 |---|---|
 | `musica_engine_new(sample_rate) → *Engine` | Creates an engine |
-| `musica_note_on(engine, frequency_hz, stops, pan) → id` | Starts a voice. Returns 0 if the frequency is not a positive finite number |
+| `musica_note_on(engine, frequency_hz, stops, pan, expression) → id` | Starts a voice. `expression` (0–1.5) is the dynamic level (the organ's swell box). Returns 0 if the frequency is not a positive finite number |
 | `musica_note_off(engine, id)` | Releases a voice; it is freed once its release has decayed below −80 dB |
 | `musica_render(engine, frames) → *f32` | Renders up to 4096 frames of interleaved stereo; the pointer is valid until the next call |
 | `musica_active_voices(engine) → u32` | Number of sounding voices |

@@ -9,6 +9,14 @@ Every method used in musica is documented here in enough detail to reproduce it.
 
 | Page | Covers |
 |---|---|
+| [format.md](methodology/format.md) | The .musica format: design decisions, parser, validator, canonical serializer, transposition |
+| [edit-ops.md](methodology/edit-ops.md) | Edit operations and transactions, changed bars |
+| [engraving.md](methodology/engraving.md) | Drawing scores: Bravura metrics, spacing, line breaking, accidentals, stems, beams, marks |
+| [audio-interpretation.md](methodology/audio-interpretation.md) | Score → performance: tempo map integration, fermatas, ties, articulations, ornaments, dynamics, interim registrations |
+| [audio-export.md](methodology/audio-export.md) | WAV and MIDI export |
+| [sessions.md](methodology/sessions.md) | Accountless sessions: passphrases, hashing, storage, compare-and-set, sync, proposals, limits |
+| [mcp.md](methodology/mcp.md) | The MCP server and its tools |
+| [editor.md](methodology/editor.md) | The editor: local storage, editing, proposals, playback |
 | [build.md](methodology/build.md) | Monorepo, toolchains, the Rust → WebAssembly pipeline, reproducible builds, the Docker clean-room check, deployment builds |
 | [format-time-and-pitch.md](methodology/format-time-and-pitch.md) | Exact rational time, spelled pitch, key numbers, the line of fifths |
 | [audio-tuning.md](methodology/audio-tuning.md) | Reference pitch, temperaments derived from fifths, just intonation, explicit tuning and intentional mistuning |

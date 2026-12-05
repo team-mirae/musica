@@ -36,7 +36,7 @@ class MusicaSynthProcessor extends AudioWorkletProcessor {
 
   apply(ev) {
     if (ev.type === "on") {
-      this.ids.set(ev.id, this.x.musica_note_on(this.engine, ev.frequency, ev.stops, ev.pan));
+      this.ids.set(ev.id, this.x.musica_note_on(this.engine, ev.frequency, ev.stops, ev.pan, ev.gain ?? 1));
     } else if (ev.type === "off") {
       const id = this.ids.get(ev.id);
       if (id !== undefined) {

@@ -43,13 +43,13 @@ One shared wind signal per engine: white noise low-passed at about 4 Hz, scaled 
 
 When the key is released, every partial falls towards zero with a 40 ms time constant. The voice is freed once all partials and the chiff are below 10⁻⁴ (−80 dB).
 
-## Velocity
+## Velocity and expression
 
-Ignored. On a mechanical-action or electro-pneumatic organ, key velocity does not change the sound, so the model reproduces that.
+Key velocity is ignored: on a mechanical-action or electro-pneumatic organ it does not change the sound. Dynamics reach the organ the way they do on a real instrument, through the **swell box**: each voice takes an `expression` value (0–1.5) that scales its gain, like the shutters of an enclosed division. The interpretation stage sets it from dynamics and accents (audio-interpretation.md). A test checks that expression 1.0 is 2.5–4× louder in RMS than 0.3 (3.33× when linear, less any master saturation).
 
 ## Loudness across registrations
 
-Voice gain is `0.18 / √(Σ partial amplitudes)`. Adding stops makes the sound fuller and somewhat louder, as on a real organ, without full normalisation. The master `tanh` stage keeps the sum within ±1.
+Voice gain is `0.18 × expression / √(Σ partial amplitudes)`. Adding stops makes the sound fuller and somewhat louder, as on a real organ, without full normalisation. The master `tanh` stage keeps the sum within ±1.
 
 ## Stereo: pipe layout
 

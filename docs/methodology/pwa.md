@@ -33,11 +33,12 @@ SVGs are rasterised at a density matched to the output size, so edges stay crisp
 | Requests | Strategy | Why |
 |---|---|---|
 | Page navigations | Network first; on failure the cached page, then the cached `/` shell | Fresh content online, a working shell offline |
-| `/_next/static/*`, `/audio/*` | Cache first | Paths are content-hashed (build.md), so a cached file is never stale. The engine is cached on first play and works offline after that |
+| `/_next/static/*`, `/audio/*`, `/fonts/*` | Cache first | Paths are content-hashed (build.md), so a cached file is never stale. The engine is cached on first play and works offline after that |
 | `/icons/*` | Stale-while-revalidate | Instant from cache, refreshed in the background |
+| `/api/*`, `/mcp` | Never cached or intercepted | Sessions must always be live |
 | Anything else, other origins, non-GET | Not intercepted | |
 
-- On install it pre-caches `/` and the icons; on activate it deletes old cache versions and claims clients.
+- On install it pre-caches `/`, `/edit`, the Bravura font and the icons (cache `musica-v2`), so the editor and local scores work offline; on activate it deletes old cache versions and claims clients.
 - The audio files used to be stale-while-revalidate. That could pair a cached old worklet with a new app bundle using a newer message protocol, so they moved to content-hashed paths with cache first.
 
 `experimental.useOffline` is on: navigations and Server Actions that fail offline stay pending and retry when the connection returns, instead of throwing.

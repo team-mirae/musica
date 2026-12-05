@@ -3,7 +3,7 @@
   overflow: hidden;
   background: var(--ultramarine);
   color: #FFFFFF;
-  padding: clamp(48px, 9vw, 120px) max(5vw, 16px) clamp(40px, 7vw, 96px);
+  padding: clamp(36px, 6vw, 80px) max(5vw, 16px) clamp(28px, 5vw, 64px);
 }
 
 .staffBand {
@@ -24,7 +24,7 @@
   margin: 0;
   font-family: var(--font-outfit), sans-serif;
   font-weight: 500;
-  font-size: clamp(72px, 16vw, 184px);
+  font-size: clamp(64px, 12vw, 144px);
   line-height: 1;
   letter-spacing: -0.04em;
 }
@@ -36,59 +36,3 @@
   max-width: 34em;
 }
 
-.main {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 32px;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: clamp(32px, 5vw, 64px) max(5vw, 16px);
-}
-
-.card {
-  background: var(--panel);
-  border-radius: 8px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.card h2 {
-  margin: 0;
-  font-size: 28px;
-}
-
-.muted {
-  color: var(--muted);
-  margin: 0;
-}
-
-.status {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.status li {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-}
-
-.dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--action);
-}
-
-/* Not signal orange: in musica orange only means "proposed, not yet accepted". */
-.dotPending {
-  background: transparent;
-  border: 2px solid var(--muted);
-}

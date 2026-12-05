@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Outfit } from "next/font/google";
+import { preload } from "react-dom";
 import { Footer } from "@/components/footer";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
@@ -20,6 +21,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // The music font must be ready before a score is drawn.
+  preload("/fonts/Bravura.woff2", { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
     <html lang="en" className={`${outfit.variable} ${inter.variable} ${mono.variable}`}>
       <body>

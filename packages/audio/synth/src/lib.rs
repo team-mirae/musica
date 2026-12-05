@@ -51,13 +51,13 @@ impl Engine {
         }
     }
 
-    pub fn note_on(&mut self, frequency: f32, stops: u32, pan: f32) -> u32 {
-        if !(frequency > 0.0 && frequency.is_finite()) {
+    pub fn note_on(&mut self, frequency: f32, stops: u32, pan: f32, expression: f32) -> u32 {
+        if !(frequency > 0.0 && frequency.is_finite() && expression.is_finite()) {
             return 0;
         }
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1).max(1);
-        self.voices.push(Voice { id, organ: OrganVoice::new(frequency, stops, pan, self.sample_rate) });
+        self.voices.push(Voice { id, organ: OrganVoice::new(frequency, stops, pan, expression, self.sample_rate) });
         id
     }
 
@@ -111,8 +111,8 @@ pub unsafe extern "C" fn musica_engine_free(engine: *mut Engine) {
 /// # Safety
 /// As for `musica_engine_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn musica_note_on(engine: *mut Engine, frequency: f32, stops: u32, pan: f32) -> u32 {
-    unsafe { &mut *engine }.note_on(frequency, stops, pan)
+pub unsafe extern "C" fn musica_note_on(engine: *mut Engine, frequency: f32, stops: u32, pan: f32, expression: f32) -> u32 {
+    unsafe { &mut *engine }.note_on(frequency, stops, pan, expression)
 }
 
 /// # Safety
@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn principal_sounds_at_its_fundamental() {
         let mut e = Engine::new(SR);
-        e.note_on(440.0, 0b0001, 0.0);
+        e.note_on(440.0, 0b0001, 0.0, 1.0);
         let out = render_seconds(&mut e, 1.0);
         assert!(out.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
         let left: Vec<f32> = out.chunks(2).skip(9_600).map(|f| f[0]).collect();
@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn stopped_flute_favours_odd_harmonics() {
         let mut e = Engine::new(SR);
-        e.note_on(220.0, 0b0010, 0.0);
+        e.note_on(220.0, 0b0010, 0.0, 1.0);
         let left: Vec<f32> = render_seconds(&mut e, 1.0).chunks(2).skip(9_600).map(|f| f[0]).collect();
         assert!(goertzel(&left, 660.0) > 2.0 * goertzel(&left, 440.0));
     }
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn released_notes_end_and_free_their_voice() {
         let mut e = Engine::new(SR);
-        let id = e.note_on(261.63, 0b1111, 0.3);
+        let id = e.note_on(261.63, 0b1111, 0.3, 1.0);
         render_seconds(&mut e, 0.5);
         e.note_off(id);
         let tail = render_seconds(&mut e, 1.0);
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn never_generates_partials_above_nyquist() {
         let mut e = Engine::new(SR);
-        e.note_on(9_000.0, 0b0001, 0.0);
+        e.note_on(9_000.0, 0b0001, 0.0, 1.0);
         let left: Vec<f32> = render_seconds(&mut e, 0.5).chunks(2).skip(4_800).map(|f| f[0]).collect();
         // 3rd harmonic (27 kHz) would alias to 21 kHz if it were generated.
         assert!(goertzel(&left, 21_000.0) < 1e-4);
@@ -210,17 +210,29 @@ mod tests {
     fn rendering_is_deterministic() {
         let run = || {
             let mut e = Engine::new(SR);
-            e.note_on(330.0, 0b0101, -0.5);
+            e.note_on(330.0, 0b0101, -0.5, 1.0);
             render_seconds(&mut e, 0.2)
         };
         assert_eq!(run(), run());
     }
 
     #[test]
+    fn expression_scales_loudness() {
+        let rms = |expr: f32| {
+            let mut e = Engine::new(SR);
+            e.note_on(440.0, 1, 0.0, expr);
+            let out = render_seconds(&mut e, 0.5);
+            (out[9_600..].iter().map(|s| s * s).sum::<f32>() / (out.len() - 9_600) as f32).sqrt()
+        };
+        let (soft, loud) = (rms(0.3), rms(1.0));
+        assert!(loud > 2.5 * soft && loud < 4.0 * soft, "soft {soft} loud {loud}");
+    }
+
+    #[test]
     fn rejects_invalid_frequencies() {
         let mut e = Engine::new(SR);
-        assert_eq!(e.note_on(0.0, 1, 0.0), 0);
-        assert_eq!(e.note_on(f32::NAN, 1, 0.0), 0);
+        assert_eq!(e.note_on(0.0, 1, 0.0, 1.0), 0);
+        assert_eq!(e.note_on(f32::NAN, 1, 0.0, 1.0), 0);
         assert_eq!(e.active_voices(), 0);
     }
 }

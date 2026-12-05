@@ -23,10 +23,12 @@ export interface NoteOptions {
   readonly stops?: number;
   /** -1 (left) to 1 (right). Defaults to the organ pipe layout for the key. */
   readonly pan?: number;
+  /** Expression 0–1.5 (dynamics). On the organ, the swell-box level. Default 1. */
+  readonly gain?: number;
 }
 
 type EngineEvent =
-  | { type: "on"; id: number; at: number; frequency: number; stops: number; pan: number }
+  | { type: "on"; id: number; at: number; frequency: number; stops: number; pan: number; gain: number }
   | { type: "off"; id: number; at: number }
   | { type: "panic"; at: number };
 
@@ -125,6 +127,7 @@ export class Synth {
         frequency,
         stops: options.stops ?? ORGAN_STOPS.principal8,
         pan: options.pan ?? pipePan(key),
+        gain: options.gain ?? 1,
       },
     ]);
     return id;
@@ -156,6 +159,7 @@ export interface ScheduledNote {
   readonly duration: number;
   readonly stops?: number;
   readonly pan?: number;
+  readonly gain?: number;
 }
 
 /**
@@ -174,7 +178,7 @@ export async function renderOffline(
   const events: EngineEvent[] = [];
   notes.forEach((n, i) => {
     const id = i + 1;
-    events.push({ type: "on", id, at: n.at, frequency: n.frequency, stops: n.stops ?? ORGAN_STOPS.principal8, pan: n.pan ?? pipePan(n.key) });
+    events.push({ type: "on", id, at: n.at, frequency: n.frequency, stops: n.stops ?? ORGAN_STOPS.principal8, pan: n.pan ?? pipePan(n.key), gain: n.gain ?? 1 });
     events.push({ type: "off", id, at: n.at + n.duration });
   });
   const node = new AudioWorkletNode(context, "musica-synth", {

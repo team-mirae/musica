@@ -13,7 +13,8 @@
 //!   the same wind supply;
 //! - release: the pipe dies away quickly but not instantly once the pallet closes.
 //!
-//! Key velocity is ignored, as on a real tracker or electro-pneumatic organ.
+//! Key velocity is ignored, as on a real tracker or electro-pneumatic organ;
+//! dynamics act through the swell box (`expression`).
 //! Full derivation and parameter sources: docs/methodology/audio-organ.md.
 
 use crate::rng::{one_pole, Rng};
@@ -73,7 +74,10 @@ pub struct OrganVoice {
 impl OrganVoice {
     /// `stops` is a bit mask over `STOPS` (bit 0 = Principal 8').
     /// `pan` is -1 (left) to 1 (right).
-    pub fn new(frequency: f32, stops: u32, pan: f32, sample_rate: f32) -> Self {
+    /// `expression` (0–1.5) is the swell-box level: pipes themselves don't
+    /// respond to key velocity, but an enclosed division's shutters do change
+    /// its loudness, which is how dynamics reach the organ.
+    pub fn new(frequency: f32, stops: u32, pan: f32, expression: f32, sample_rate: f32) -> Self {
         let nyquist_guard = 0.45 * sample_rate;
         let mut partials = Vec::with_capacity(MAX_PARTIALS);
         let mut chiff = 0.0;
@@ -99,7 +103,8 @@ impl OrganVoice {
         }
         // Keep loudness roughly constant across registrations, with some growth
         // as stops are added (sqrt instead of full normalisation).
-        let gain = if total > 0.0 { 0.18 / total.sqrt() } else { 0.0 };
+        let swell = expression.clamp(0.0, 1.5);
+        let gain = if total > 0.0 { 0.18 * swell / total.sqrt() } else { 0.0 };
         let angle = (pan.clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
         // The chiff is band-limited noise centred near the 3rd harmonic.
         let chiff_cut = (2.0 * std::f32::consts::PI * (frequency * 3.0).min(nyquist_guard) / sample_rate).min(1.0);

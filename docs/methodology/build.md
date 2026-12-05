@@ -6,11 +6,15 @@ A pnpm workspace (`pnpm-workspace.yaml`):
 
 | Path | Package | Contents |
 |---|---|---|
-| `packages/format` | `@musica/format` | Rational time, spelled pitch; later the `.musica` parser and serializer |
+| `packages/format` | `@musica/format` | The .musica format: model, parser, validator, canonical serializer, instruments, transposition |
+| `packages/core` | `@musica/core` | Edit operations and transactions |
+| `packages/engrave` | `@musica/engrave` | The SVG engraver |
 | `packages/audio` | `@musica/audio` | Tuning (TypeScript), the synthesis engine (Rust in `synth/`), the AudioWorklet (`worklet/`) |
 | `apps/web` | `web` | The Next.js PWA at musica.teammirae.com |
 
-`packages/core`, `engrave` and `mcp` from the plan are created when their phase starts, not as empty shells.
+The MCP server lives in the web app (`apps/web/app/mcp`), because it shares the session code and is deployed with it.
+
+The Bravura font (`apps/web/public/fonts/Bravura.woff2`, with its OFL licence beside it) is taken unmodified from `@fontsource/bravura` 5.3.0. Its "latin" file was checked to contain the full SMuFL range (3,542 glyphs, U+E000 onwards).
 
 ## Toolchains
 
