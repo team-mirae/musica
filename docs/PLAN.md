@@ -5,13 +5,13 @@ A classical music scoring format and program, built from scratch with an agent-f
 - App (PWA): https://musica.teammirae.com (Vercel)
 - MCP server: https://musica.teammirae.com/mcp
 - **No accounts.** Work happens in sessions, each unlocked by a random passphrase. Scores live on the user's device; the server keeps only short-lived session copies.
-- Backend: a small session server on AWS EC2 (t4g.small, Seoul, Elastic IP)
+- Hosting: everything on Vercel. Web app, session API and MCP server in one Next.js project, with Upstash Redis (Vercel Marketplace) for short-lived session state
 - Code: `team-mirae/musica` (MIT). Format spec: `team-mirae/musica-file` (CC0). Name and logo: [TRADEMARK.md](../TRADEMARK.md).
 
 ## Order
 
 1. Brand (done: direction **Staff**, see [brand/](../brand/README.md))
-2. Foundation (monorepo and PWA shell done; next: the session server on EC2)
+2. Foundation (monorepo and PWA shell done; next: Vercel project, domain and sessions)
 3. Format v0
 4. Edit ops and the agent interface (MCP)
 5. Engraving v0
@@ -35,18 +35,32 @@ Done:
 
 Remaining: hosting and sessions, below.
 
-### Hosting
+### Hosting (all on Vercel)
 
-- **Vercel** serves the web app (static PWA, CDN) at `musica.teammirae.com`.
-- **AWS EC2** runs the session server: one Node.js process (sessions, op log relay, MCP server) with SQLite, behind Caddy (automatic HTTPS).
-  - Instance: **t4g.small**, Amazon Linux 2023 arm64, ap-northeast-2, IMDSv2 only, encrypted gp3 volume, auto-recovery.
-  - **Elastic IP**, with an A record `api.musica.teammirae.com` in Vercel DNS (where teammirae.com's DNS lives).
-  - Security group: 80 and 443 only. No SSH; admin access through SSM Session Manager.
-  - Images are built off the instance (linux/arm64) and pulled from ECR. GitHub Actions deploys through SSM, authenticating with OIDC (no stored AWS keys).
-  - CloudWatch: memory, disk and CPU-credit alarms; logs kept 14 days with session passphrases redacted.
-  - Rough cost: about $20 a month (instance, disk, public IPv4).
-- The browser and agents reach it through Vercel rewrites from `musica.teammirae.com/api/*` and `/mcp`, so the published MCP URL stays `musica.teammirae.com/mcp`.
-  - **Risk:** MCP's Streamable HTTP keeps responses open (server-sent events). If long-lived streams don't proxy reliably through Vercel, the MCP URL becomes `api.musica.teammirae.com/mcp` directly.
+One Next.js project at `musica.teammirae.com` (teammirae.com's DNS is already on Vercel):
+
+| Part | Runs as |
+|---|---|
+| The PWA | Static pages and assets on the CDN |
+| Session API (`/api/sessions/*`) | Vercel Functions (Node.js, Fluid Compute) |
+| MCP server (`/mcp`) | A Vercel Function using MCP Streamable HTTP. Streaming works on the default Node.js runtime |
+| Session state | **Upstash Redis** from the Vercel Marketplace, billed through Vercel and provisioned when this phase starts |
+
+**Why Redis fits:** everything the server holds is short-lived and keyed by session.
+
+- `EXPIRE` gives the 12-hour idle timeout for free.
+- A Redis Stream per session holds the op log. Browsers and agents read from their last-seen position, so any function instance can serve any client and no in-memory state is shared between them.
+- `@upstash/ratelimit` provides the per-IP and per-session rate limits.
+- No relational database is needed, because there are no accounts.
+
+**Live updates to the browser:** server-sent events from a function that tails the session's stream.
+
+- A function stays open up to its maximum duration (300 s by default). The browser reconnects automatically and resumes from its last op id, so the limit is invisible to the user.
+- WebSockets on Vercel Functions are an option later if two-way latency matters.
+
+**Costs:** no instance to run. Function time is billed only while active, and Redis is billed per request. Both are small at musica's scale.
+
+Vercel is the only operator; there is no EC2 and no Elastic IP.
 
 ### Accountless sessions
 
@@ -67,7 +81,7 @@ There are no accounts, sign-ins or cookies identifying people.
   - The server keeps the session's score and op log only while the session lives, keyed by a SHA-256 hash of the passphrase. The passphrase itself is never stored.
   - Expired sessions are deleted. Nothing about the user is stored, because there is nothing to store.
 - **Sync:** the browser and agents exchange ops through the server.
-  - The browser holds a WebSocket (or SSE) connection while open and catches up from the op log on reconnect.
+  - The browser holds a server-sent events connection while open and catches up from the op log on reconnect.
   - Agents can keep working while the tab is closed; their proposals wait in the session until it expires.
 - **Safety without accounts:**
   - **Agent edits are proposals by default**, which the user accepts or rejects in the app. A per-session switch can let the agent apply edits directly.
@@ -124,7 +138,7 @@ Key signatures, clefs (including C clefs), grace notes, tuplets, ornaments, arti
 - Every change, from a person or an agent, is a typed op (`insert_events`, `transpose`, `set_tempo`, `add_slur`, …) applied as a transaction on a known score version. The op log gives undo, history, who made each change, and offline sync.
 - Agent edits arrive as **proposals**, drawn in signal orange over the score. You accept or reject them, whole or in part.
 - MCP server at `musica.teammirae.com/mcp`:
-  - Streamable HTTP transport, served by the session server on EC2.
+  - Streamable HTTP transport, served by a Vercel Function.
   - **Unauthenticated.** No OAuth: every tool takes the session passphrase as its `session` argument (see Accountless sessions). An unknown or expired passphrase returns the same error as a malformed one, so responses don't reveal which sessions exist.
   - Tools: `session_info` (the session's score, parts and pending proposals), `read` (a range of bars as `.musica` text), `apply_ops`, `propose_ops`, `validate`, `query` (search, range and voice-leading checks such as parallel fifths in SATB), `render` (SVG/PNG of a range), `perform` (the interpreted performance of a range as data; no audio, which is only generated on the user's device).
 - The in-app agent panel uses the same tools, with models through Vercel AI Gateway.
