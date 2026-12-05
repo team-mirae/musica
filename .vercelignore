@@ -1,0 +1,7 @@
+**/node_modules
+**/.next
+**/target
+**/dist
+apps/web/public/audio
+apps/web/lib/audio-assets.generated.ts
+.env*

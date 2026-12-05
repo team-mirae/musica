@@ -89,6 +89,29 @@ The goal is a byte-identical `.wasm` on every machine, so the content hash and c
 
 Run it before changing toolchains, the build scripts or dependencies.
 
-## Deployment build (Vercel)
+## Deployment (Vercel)
 
-The Vercel project builds `apps/web` from the monorepo. On Vercel, `VERCEL` is set, so `copy-audio.mjs` → `build-synth.mjs` installs the pinned Rust toolchain if missing and builds the engine before `next build`. All audio is rendered in the browser; the deployment contains only static engine files.
+| Setting | Value | Why |
+|---|---|---|
+| Project | `musica` in the `themrsungs-projects` team | The team that owns teammirae.com |
+| Git | Connected to `team-mirae/musica`; pushes to `main` deploy to production, other branches get previews | |
+| Root directory | `apps/web`, with "include source files outside the root directory" on | The app imports `packages/*`; Vercel installs from the workspace root |
+| Framework | Next.js; Node.js 26.x | |
+| `ENABLE_EXPERIMENTAL_COREPACK=1` | All environments | Makes Vercel use the exact pnpm in `packageManager` (12.26.0) instead of guessing from the lockfile |
+| Domain | `musica.teammirae.com` | teammirae.com uses Vercel DNS, so no records were needed |
+
+**Build on Vercel:**
+
+1. pnpm installs the workspace.
+2. `pnpm run build` in `apps/web` runs `copy-audio.mjs`. Because `VERCEL` is set, `build-synth.mjs` installs the pinned Rust toolchain and builds the engine (about 14 seconds).
+3. `next build` runs.
+
+The engine hash on Vercel matches local and Docker builds (`fe858406cd33` at the first deploy), which confirms the build is reproducible.
+
+**CLI deploys** (`vercel deploy --prod` from the repo root) upload the whole monorepo. `.vercelignore` keeps build outputs (`target/`, `dist/`, `.next/`, generated audio files) and env files out of the upload.
+
+**Checks after a deploy:**
+
+- the page, manifest, `sw.js`, icons and the hashed engine files return 200 with the right content types;
+- the engine is served `immutable`;
+- in a browser, an `OfflineAudioContext` render through the deployed worklet starts on the scheduled frame at the right pitch (see testing.md).
