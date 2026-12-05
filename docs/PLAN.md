@@ -39,7 +39,7 @@ Done. Remaining: outline the wordmark to SVG paths, generate PNG icons (192, 512
   - Accounts can hold several credentials; add and revoke them in settings.
   - Hardware keys are roaming authenticators with user verification required.
   - No email means no email recovery: the app nudges users to register a second credential and issues one-time recovery codes.
-- Postgres from the Vercel Marketplace (users, credentials, scores, op log). Blob storage for exports and audio samples.
+- Postgres from the Vercel Marketplace (users, credentials, scores, op log). Blob storage for score exports.
 
 ## 3. Format v0 (`.musica`)
 
@@ -86,7 +86,7 @@ Key signatures, clefs (including C clefs), grace notes, tuplets, ornaments, arti
 - Agent edits arrive as **proposals**, drawn in signal orange over the score. You accept or reject them, whole or in part.
 - MCP server at `musica.teammirae.com/mcp`:
   - Streamable HTTP transport. OAuth 2.1 as the MCP spec requires, with musica as the authorization server; you approve each client with your passkey.
-  - Tools: `list_scores`, `read` (a range of bars as `.musica` text), `apply_ops`, `propose_ops`, `validate`, `query` (search, range and voice-leading checks such as parallel fifths in SATB), `render` (SVG/PNG of a range), `render_audio` (audio of a range, once the audio engine exists).
+  - Tools: `list_scores`, `read` (a range of bars as `.musica` text), `apply_ops`, `propose_ops`, `validate`, `query` (search, range and voice-leading checks such as parallel fifths in SATB), `render` (SVG/PNG of a range), `perform` (the interpreted performance of a range as data; no audio, which is only generated on the user's device).
 - The in-app agent panel uses the same tools, with models through Vercel AI Gateway.
 
 ## 5. Engraving v0
@@ -95,7 +95,9 @@ Our own SVG layout engine with Bravura: horizontal spacing, beaming, stems, acci
 
 ## 6. Audio engine (sheet to audio)
 
-Our own engine, not a wrapper around MIDI playback. Two stages.
+Our own engine, not a wrapper around MIDI playback. **Synthesis only: no recorded samples.** Every sound is computed from models. Openly licensed samples may be used later to tune and improve the models, never as a requirement.
+
+**All audio is generated on the user's device.** The server never renders audio, so audio costs us no compute. Anyone who wants a different sound can export the score and use their own tools.
 
 **Stage 1: interpretation (score → performance)**
 
@@ -104,7 +106,7 @@ Turns the notation into timed performance events, richer than MIDI:
 - Tempo map from tempo marks, rit./accel. curves, fermatas and metric modulation.
 - Repeats, voltas, D.C./D.S./coda unrolled into a playing order.
 - Dynamics as continuous curves (hairpins), not only steps.
-- Articulations (staccato, tenuto, accent, marcato, legato under slurs) as note length, attack and sample choice.
+- Articulations (staccato, tenuto, accent, marcato, legato under slurs) as note length, attack and excitation (bow pressure, breath, hammer velocity).
 - Ornaments realised by period conventions (trills from the upper note in Baroque music, mordents, turns, appoggiaturas). The realisation is editable.
 - Grace notes before or on the beat. Arpeggiated chords.
 - Pedal (sustain, una corda), string techniques (pizzicato, arco, tremolo, harmonics, con sordino, divisi), brass mutes.
@@ -112,14 +114,32 @@ Turns the notation into timed performance events, richer than MIDI:
 - **Tuning:** reference pitch (A = 440, 415, 430, 466) and temperaments (equal, quarter-comma meantone, Werckmeister III, Vallotti, Kirnberger III), which matter for harpsichord and organ.
 - Light humanisation (timing and velocity), off by default.
 
+Interpretation is cheap and deterministic, so it also runs on the server for agents (see Interfaces).
+
 **Stage 2: synthesis (performance → sound)**
 
-- DSP core in Rust, compiled to WebAssembly and run in an AudioWorklet. The same core renders offline, so exports match playback exactly.
-- **Sampler** for most instruments: multi-sampled velocity layers, round robins, articulation key-switching, legato transitions, release samples.
-- **Physical and additive models** where samples are weak or missing: plucked models for harpsichord and harp, additive pipe organ with stops, extended range for instruments.
-- Our own instrument definition format (mapping notes, velocities and articulations to sample zones), with SFZ import to use existing libraries.
-- Mixing: orchestral seating as default panning and depth, convolution reverb with hall impulse responses, a master limiter.
-- Samples streamed on demand per instrument from Blob storage, compressed, cached in the PWA for offline use.
+- DSP core in Rust, compiled to WebAssembly, run in an AudioWorklet for playback and in Web Workers for export. Playback and export use the same code, so they match.
+- One technique per family:
+
+| Family | Technique |
+|---|---|
+| Pipe organ, harmonium | Additive synthesis per stop, with wind and pipe-speech transients |
+| Harpsichord, clavichord, harp, guitar, lute, theorbo | Plucked-string waveguides with modelled soundboard and body |
+| Mallets, timpani, bells, celesta, cymbals, tam-tam | Modal synthesis (an object's resonances), plus noise for metal |
+| Piano, fortepiano | Hammer–string model, string coupling, soundboard, sympathetic resonance, pedals |
+| Woodwinds | Reed or air-jet model driving a modelled bore with tone holes |
+| Brass | Lip model driving a bore and bell, with mutes as filters |
+| Strings | Bowed-string friction model plus instrument body |
+| String sections | Several varied solo models (pitch, timing and timbre spread) |
+| Voices (SATB, choir) | Glottal source plus vocal-tract model, on vowels |
+
+- **Body and room responses are modelled, not recorded:** algorithmic hall reverb, orchestral seating as default panning and depth, master limiter.
+- **CPU budget is the main risk.** Mitigations:
+  - Each model has a full-detail level for export and a lighter level for live playback.
+  - Playback renders ahead of the playhead in workers and caches rendered audio.
+  - If a device can't keep up live, playback falls back to render-then-play with a progress bar.
+- **Build order:** organ and harmonium; plucked keyboards and strings; percussion; piano; solo woodwinds and brass; solo strings; sections; voices. Each family is judged against reference recordings by analysis. Those recordings never ship or enter the repo.
+- **Later:** openly licensed samples (licence checked one by one) to calibrate models, optional sample layers, and loading of sample libraries users already own (SFZ).
 
 **Instruments**
 
@@ -133,13 +153,13 @@ Turns the notation into timed performance events, richer than MIDI:
 | Plucked | Harp, classical guitar, lute, theorbo |
 | Voices | Soprano, alto, tenor, bass as solo and choir, sung on vowels (ah, oh, oo). Sung lyrics come later |
 
-**Sample sourcing:** the biggest risk. Candidates are openly licensed libraries (CC0 or CC-BY, checked one by one before use) plus our own recordings for gaps. Licences must allow redistribution in a public web app.
-
 **Interfaces**
 
-- Playback in the editor with a following cursor, loop, solo and mute, and tempo override.
-- Export to WAV, FLAC and MP3, plus MIDI for other tools.
-- MCP `render_audio`, so an agent can listen to a passage it has just written (as audio, or as an analysis of the rendered result).
+- Playback in the editor with a following cursor, loop, solo and mute, tempo override, and per-instrument settings (temperament, harpsichord registers, organ stops).
+- Audio export rendered on the device: WAV and FLAC.
+- Export for other tools, so users can make audio their own way: MIDI, plus MusicXML and MEI (phase 8).
+- MCP `perform`: returns the interpreted performance of a range (playing order, timings, tempo map, dynamics, ornament realisations) as data. It runs on the server because it is cheap. MCP never returns audio.
+- The in-app agent panel can play a passage to the user on their device.
 
 ## 7. Editor UI
 
