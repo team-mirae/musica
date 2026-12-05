@@ -53,6 +53,7 @@ Each voice keeps a level; the default is mf.
 - `fp` plays f, then p.
 - **Hairpins** interpolate linearly by position from the level at their start to the next dynamic mark after their end. Without a following mark, they move ±0.2.
 - Accents multiply the level by 1.25, marcato by 1.4, capped at 1.4.
+- **Dynamic range** (`compression`, 0–1, the editor's Classical ↔ Compressed slider): before accents, each level is pulled towards a pivot of 0.7 (between mf and f): `level' = 0.7 + (level − 0.7) × (1 − 0.7c)`. At c = 0 (Classical, the default and what MCP `perform` reports) the dynamics play as written. At c = 1 (Compressed) 30% of each level's distance from the pivot is kept, so ppp 0.15 → 0.535 (≈ mp) and fff 1.0 → 0.79 (≈ f): quiet passages come up and peaks come down, close to the narrow range streaming apps deliver for pop music. The mapping is linear and order-preserving, so hairpins and relative balance survive. It is a static per-note mapping, not a time-varying compressor; it changes expression levels, not the rendered signal. The editor applies it to playback, MIDI velocities and WAV export, keeps the setting on the device (`localStorage`), and labels the slider with the written marks nearest to the compressed ppp and fff (`dynamicSpan`). Tested in `perform.test.ts`.
 
 ## Tuning
 

@@ -12,7 +12,7 @@
 
 | Area | Contents |
 |---|---|
-| Top bar | Play/Stop (from the selected bar), tempo 50–150%, Export (.musica, MIDI, WAV) |
+| Top bar | Play/Stop (from the selected bar), tempo 50–150%, dynamic range slider from Classical (as written) to Compressed (tooltip: "Compressed for consistency with music streaming apps for pop music"), labelled with the resulting softest–loudest marks (ppp–fff down to mp–f; see audio-interpretation.md), Export (.musica, MIDI, WAV) |
 | Score | The engraving, redrawn on change and at the container's content width (its width minus padding; 6.5 px per staff space below 560 px, else 8). An invisible button over each bar selects it; the bar under the playhead is tinted with a bar-start rule and scrolled into view. The buttons are placed in percentages of the engraving's width and height, so they stay on the music when the SVG is scaled down to fit (`max-width: 100%`); absolute pixels drifted off the bars, increasingly towards the bottom of tall scores |
 | Panel | Agent (start a session, passphrase, copy line, MCP setup, direct-edit switch, new passphrase, end), Proposals (accept, reject, preview), Bar (the selected bar's lines), Source (the whole text, apply with ⌘/Ctrl+Enter), Problems (errors and warnings) |
 
@@ -30,7 +30,7 @@
 
 `lib/client/player.ts`:
 
-1. Performs the score from the selected bar at the chosen tempo.
+1. Performs the score from the selected bar at the chosen tempo and dynamic range.
 2. Schedules every note on the synthesis engine 120 ms ahead.
 3. Moves a cursor with `requestAnimationFrame`, using the performance's bar start times.
 

@@ -87,6 +87,39 @@
   accent-color: #FFFFFF;
 }
 
+.dynamics {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.dynamics input {
+  width: 150px;
+  accent-color: #FFFFFF;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  width: 150px;
+}
+
+.ends button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.ends button:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
 .select {
   min-height: 40px;
   padding: 0 12px;

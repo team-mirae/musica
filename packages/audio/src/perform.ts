@@ -61,6 +61,11 @@ export interface Performance {
 export interface PerformOptions {
   /** Multiplies every tempo (1 = as written). */
   readonly tempoScale?: number;
+  /**
+   * Dynamic range, 0–1. 0 (default) plays the dynamics as written ("Classical");
+   * 1 squeezes ppp–fff towards a loud middle ("Compressed"), as streaming apps do for pop music.
+   */
+  readonly compression?: number;
   /** Only perform bars from…to (inclusive); times still start at 0. */
   readonly from?: number;
   readonly to?: number;
@@ -72,9 +77,28 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   moderato: 108, allegretto: 116, allegro: 132, vivace: 156, presto: 176, prestissimo: 200,
 };
 
-const DYNAMIC_LEVEL: Readonly<Record<Dynamic, number>> = {
+export const DYNAMIC_LEVEL: Readonly<Record<Dynamic, number>> = {
   ppp: 0.15, pp: 0.25, p: 0.38, mp: 0.5, mf: 0.62, f: 0.75, ff: 0.88, fff: 1, sf: 0.95, sfz: 1, rfz: 0.95, fp: 0.75,
 };
+
+/** Level that compression pulls towards: between mf and f. */
+export const COMPRESSION_PIVOT = 0.7;
+/** Fraction of the distance from the pivot kept at full compression. */
+export const COMPRESSION_KEEP = 0.3;
+
+/** Applies the dynamic-range setting (0 = as written, 1 = fully compressed) to an expression level. */
+export function compressLevel(level: number, compression: number): number {
+  const c = Math.max(0, Math.min(1, compression));
+  const keep = 1 - (1 - COMPRESSION_KEEP) * c;
+  return COMPRESSION_PIVOT + (level - COMPRESSION_PIVOT) * keep;
+}
+
+/** The written marks nearest to the softest (ppp) and loudest (fff) levels at a compression setting. */
+export function dynamicSpan(compression: number): [Dynamic, Dynamic] {
+  const marks: Dynamic[] = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"];
+  const nearest = (l: number) => marks.reduce((a, b) => (Math.abs(DYNAMIC_LEVEL[b] - l) < Math.abs(DYNAMIC_LEVEL[a] - l) ? b : a));
+  return [nearest(compressLevel(DYNAMIC_LEVEL.ppp, compression)), nearest(compressLevel(DYNAMIC_LEVEL.fff, compression))];
+}
 
 /** Interim organ registration per instrument family, until each family has its own model. */
 const FAMILY_STOPS: Readonly<Record<string, number>> = {
@@ -122,6 +146,7 @@ export function toTuning(spec: TuningSpec | undefined, partTune = 0): Tuning {
 
 export function perform(score: Score, options: PerformOptions = {}): Performance {
   const scale = options.tempoScale ?? 1;
+  const compression = options.compression ?? 0;
   const start = firstBar(score);
   const end = lastBar(score);
 
@@ -270,7 +295,7 @@ export function perform(score: Score, options: PerformOptions = {}): Performance
       let factor = inSlur ? 1 : 0.9;
       if (e.articulations.includes("stacc")) factor = 0.45;
       if (e.articulations.includes("ten")) factor = 1;
-      let gain = levels[i] ?? level;
+      let gain = compressLevel(levels[i] ?? level, compression);
       if (e.articulations.includes("acc")) gain *= 1.25;
       if (e.articulations.includes("marc")) gain *= 1.4;
       gain = Math.min(1.4, gain);

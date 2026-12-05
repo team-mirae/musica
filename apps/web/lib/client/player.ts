@@ -15,13 +15,13 @@ export class Player {
   private raf = 0;
 
   /** Plays from a bar. onBar is called with the bar under the playhead, then null at the end. */
-  async play(score: Score, fromBar: number, tempoScale: number, onBar: (bar: number | null) => void) {
+  async play(score: Score, fromBar: number, tempoScale: number, onBar: (bar: number | null) => void, compression = 0) {
     this.stop(onBar, false);
     if (!this.context) this.context = new AudioContext({ latencyHint: "interactive" });
     if (!this.synth) this.synth = Synth.create(this.context, AUDIO_ASSETS);
     const synth = await this.synth;
     await this.context.resume();
-    const perf = perform(score, { from: fromBar, tempoScale });
+    const perf = perform(score, { from: fromBar, tempoScale, compression });
     this.perf = perf;
     const t0 = this.context.currentTime + 0.12;
     this.startedAt = t0;
@@ -51,8 +51,8 @@ export class Player {
 }
 
 /** Renders the whole score to a WAV file on this device, faster than real time. */
-export async function renderWav(score: Score, tempoScale = 1): Promise<Blob> {
-  const perf = perform(score, { tempoScale });
+export async function renderWav(score: Score, tempoScale = 1, compression = 0): Promise<Blob> {
+  const perf = perform(score, { tempoScale, compression });
   const notes = perf.notes.map((n) => ({ frequency: n.frequency, key: n.key, at: n.start + 0.05, duration: n.duration, stops: n.stops, pan: n.pan, gain: n.gain }));
   const buffer = await renderOffline(notes, perf.duration + 1.5, AUDIO_ASSETS);
   return new Blob([encodeWav(buffer) as BlobPart], { type: "audio/wav" });

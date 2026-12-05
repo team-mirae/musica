@@ -1,6 +1,6 @@
 "use client";
 
-import { encodeMidi, perform } from "@musica/audio";
+import { dynamicSpan, encodeMidi, perform } from "@musica/audio";
 import { applyOps, OpError } from "@musica/core";
 import { engrave } from "@musica/engrave";
 import { firstBar, parse, serialize, validate, type Diagnostic, type Score } from "@musica/format";
@@ -10,6 +10,9 @@ import { getScore, putScore, sessionFor, setSessionFor, titleOf, type LocalScore
 import { download, Player, renderWav } from "@/lib/client/player";
 import * as api from "@/lib/client/session-client";
 import styles from "./editor.module.css";
+
+const COMPRESSION_KEY = "musica.compression";
+const COMPRESSED_TIP = "Compressed for consistency with music streaming apps for pop music";
 
 type Tab = "agent" | "proposals" | "bar" | "source" | "problems";
 
@@ -47,6 +50,16 @@ export function Editor({ id }: { id: string }) {
 
   const [playingBar, setPlayingBar] = useState<number | null>(null);
   const [tempo, setTempo] = useState(1);
+  // Dynamic range: 0 = Classical (as written), 1 = Compressed. Kept on this device.
+  const [compression, setCompression] = useState(0);
+  useEffect(() => {
+    const v = Number(localStorage.getItem(COMPRESSION_KEY));
+    if (Number.isFinite(v) && v >= 0 && v <= 1) setCompression(v);
+  }, []);
+  const changeCompression = (v: number) => {
+    setCompression(v);
+    localStorage.setItem(COMPRESSION_KEY, String(v));
+  };
   const [exporting, setExporting] = useState(false);
   const player = useRef<Player | null>(null);
   const scoreBox = useRef<HTMLDivElement>(null);
@@ -251,7 +264,7 @@ export function Editor({ id }: { id: string }) {
     player.current ??= new Player();
     if (playingBar !== null) return player.current.stop(setPlayingBar);
     try {
-      await player.current.play(score, selectedBar ?? firstBar(score), tempo, setPlayingBar);
+      await player.current.play(score, selectedBar ?? firstBar(score), tempo, setPlayingBar, compression);
     } catch (e) {
       setError(`Audio could not start: ${(e as Error).message}`);
     }
@@ -261,11 +274,11 @@ export function Editor({ id }: { id: string }) {
     if (!score) return;
     const name = (local?.title ?? "score").replace(/[^\w\- ]+/g, "").trim() || "score";
     if (kind === "musica") download(new Blob([source], { type: "text/plain" }), `${name}.musica`);
-    if (kind === "midi") download(new Blob([encodeMidi(perform(score, { tempoScale: tempo }), local?.title) as BlobPart], { type: "audio/midi" }), `${name}.mid`);
+    if (kind === "midi") download(new Blob([encodeMidi(perform(score, { tempoScale: tempo, compression }), local?.title) as BlobPart], { type: "audio/midi" }), `${name}.mid`);
     if (kind === "wav") {
       setExporting(true);
       try {
-        download(await renderWav(score, tempo), `${name}.wav`);
+        download(await renderWav(score, tempo, compression), `${name}.wav`);
       } catch (e) {
         setError(`WAV export failed: ${(e as Error).message}`);
       } finally {
@@ -307,6 +320,29 @@ export function Editor({ id }: { id: string }) {
             <span>Tempo {Math.round(tempo * 100)}%</span>
             <input type="range" min={0.5} max={1.5} step={0.05} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} />
           </label>
+          <div className={styles.dynamics}>
+            <span id="dynamics-label">
+              Dynamics {dynamicSpan(compression).join("–")}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={compression}
+              aria-labelledby="dynamics-label"
+              aria-valuetext={compression === 0 ? "Classical" : compression === 1 ? "Compressed" : `${Math.round(compression * 100)}% compressed`}
+              onChange={(e) => changeCompression(Number(e.target.value))}
+            />
+            <span className={styles.ends}>
+              <button type="button" onClick={() => changeCompression(0)}>
+                Classical
+              </button>
+              <button type="button" onClick={() => changeCompression(1)} title={COMPRESSED_TIP}>
+                Compressed
+              </button>
+            </span>
+          </div>
           <select
             className={styles.select}
             aria-label="Export"

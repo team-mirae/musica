@@ -1,7 +1,7 @@
 import { EXAMPLES, parse } from "@musica/format";
 import { describe, expect, it } from "vitest";
 import { encodeMidi } from "./midi.ts";
-import { perform } from "./perform.ts";
+import { compressLevel, dynamicSpan, perform } from "./perform.ts";
 import { encodeWav } from "./wav.ts";
 
 const src = (body: string, head = "time 4/4\ntempo q=60") => parse(`musica 0.1\npart p "P" instrument=organ staves=1 clefs=treble\nvoice v p\n${head}\n${body}`).score;
@@ -76,5 +76,20 @@ describe("export", () => {
     const midi = encodeMidi(perform(parse(EXAMPLES[0]!.source).score), "Chorale");
     expect(new TextDecoder().decode(midi.slice(0, 4))).toBe("MThd");
     expect(new DataView(midi.buffer).getUint16(10)).toBe(5); // conductor + 4 voices
+  });
+  it("compresses the dynamic range on request and plays as written by default", () => {
+    const score = src("1 v: c4/2!ppp c4/2!fff");
+    const [soft, loud] = perform(score).notes;
+    close(soft!.gain, 0.15);
+    close(loud!.gain, 1);
+    const [cs, cl] = perform(score, { compression: 1 }).notes;
+    close(cs!.gain, compressLevel(0.15, 1));
+    close(cl!.gain, compressLevel(1, 1));
+    expect(cs!.gain).toBeGreaterThan(0.5);
+    expect(cl!.gain).toBeLessThan(0.8);
+    // Order is kept: louder marks stay louder.
+    expect(compressLevel(0.25, 0.5)).toBeLessThan(compressLevel(0.38, 0.5));
+    expect(dynamicSpan(0)).toEqual(["ppp", "fff"]);
+    expect(dynamicSpan(1)).toEqual(["mp", "f"]);
   });
 });
