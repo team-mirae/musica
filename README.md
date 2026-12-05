@@ -8,7 +8,7 @@ A classical music scoring program with an agent-first editing interface.
 
 ## Status
 
-Early planning. Branding comes first.
+Early planning. See [docs/PLAN.md](docs/PLAN.md) and [brand/](brand/README.md).
 
 ## License
 

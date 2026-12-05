@@ -1,0 +1,31 @@
+:root {
+  --musica-ultramarine: #1F35C9;
+  --musica-white: #FFFFFF;
+  --musica-signal: #FF5A36;
+  --musica-signal-ink: #B53212;
+  --musica-signal-wash: #FFF1EC;
+  --musica-ink: #0E1330;
+  --musica-slate: #4A5070;
+  --musica-mist: #EEF0FB;
+
+  --musica-font-display: "Outfit", "Inter", system-ui, sans-serif;
+  --musica-font-ui: "Inter", system-ui, sans-serif;
+  --musica-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --musica-font-music: "Bravura", serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --musica-ground: #0E1330;
+    --musica-text: #FFFFFF;
+    --musica-action: #5468F0;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --musica-ground: #FFFFFF;
+    --musica-text: #0E1330;
+    --musica-action: #1F35C9;
+  }
+}

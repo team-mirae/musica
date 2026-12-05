@@ -1,0 +1,150 @@
+# musica plan
+
+A classical music scoring format and program, built from scratch with an agent-first editing interface.
+
+- App (PWA): https://musica.teammirae.com
+- MCP server: https://musica.teammirae.com/mcp
+- Code: `team-mirae/musica` (MIT). Format spec: `team-mirae/musica-file` (CC0). Name and logo: [TRADEMARK.md](../TRADEMARK.md).
+
+## Order
+
+1. Brand (done: direction **Staff**, see [brand/](../brand/README.md))
+2. Foundation
+3. Format v0
+4. Edit ops and the agent interface (MCP)
+5. Engraving v0
+6. Audio engine v0
+7. Editor UI
+8. Later: parts, exports, sharing, real-time collaboration
+
+The agent interface only needs the format and ops, so agents can work on real scores before engraving, audio or the editor exist. The audio engine depends only on the format, so it can be built in parallel with engraving.
+
+## 1. Brand
+
+Done. Remaining: outline the wordmark to SVG paths, generate PNG icons (192, 512, maskable, Apple touch), OG image.
+
+## 2. Foundation
+
+- pnpm monorepo:
+  - `packages/format`: parser, serializer, validator
+  - `packages/core`: score model and edit ops
+  - `packages/engrave`: layout and SVG rendering
+  - `packages/audio`: interpretation and synthesis
+  - `packages/mcp`: MCP tool definitions
+  - `apps/web`: Next.js app
+- Vercel project, domain `musica.teammirae.com`.
+- PWA from day one: manifest, service worker, installable, offline shell.
+- **Auth: WebAuthn only, no passwords.**
+  - Sign up with a username plus a first passkey or hardware key.
+  - Accounts can hold several credentials; add and revoke them in settings.
+  - Hardware keys are roaming authenticators with user verification required.
+  - No email means no email recovery: the app nudges users to register a second credential and issues one-time recovery codes.
+- Postgres from the Vercel Marketplace (users, credentials, scores, op log). Blob storage for exports and audio samples.
+
+## 3. Format v0 (`.musica`)
+
+Specified in `team-mirae/musica-file`.
+
+**Principles**
+
+- Plain text, UTF-8, line-oriented: one bar per voice per line, so diffs are small and agents can patch it like code.
+- Semantic, not visual: spelled pitches (C♯ vs D♭), exact rational durations, explicit voices. Layout hints live in a separate, optional section.
+- Stable IDs for parts, staves, voices, bars, events and spanners.
+- Spanners (ties, slurs, hairpins, ottavas, pedal, voltas) anchor to a start ID and an end ID.
+- One canonical form: the same score always serializes to the same text. Round trips are tested.
+- Prior art studied, not copied: MEI, LilyPond, Humdrum. MusicXML and MEI for import and export.
+
+**Structure: parts, staves, voices**
+
+- A score has parts (instruments or singers). A part has one or more staves (piano: 2, organ: 3). A staff has up to four voices.
+- **SATB** is supported both ways:
+  - Closed score: two staves, soprano and alto as voices 1 and 2 on the treble staff, tenor and bass as voices 1 and 2 on the bass staff.
+  - Open score: four parts, one staff each.
+- Voice rules: default stem direction by voice number, shared noteheads when voices meet on a unison, voice crossing allowed, notes may cross to another staff of the same part.
+- Lyrics attach to a voice, with several verses, syllable hyphens and melismas.
+- Each part declares its instrument, which gives its range, transposition and default sound. The validator flags notes out of range (for example, a soprano part above C6).
+
+**Tempo**
+
+- Tempo marks carry display text and a playback value separately: "Allegro" with ♩ = 132, or the text alone with a default value.
+- Any beat unit, including dotted (♩. = 60) and half notes (𝅗𝅥 = 72).
+- Sudden changes (a new mark), gradual changes (rit., accel., rall., with a start, an end and a target tempo) and *a tempo* / *tempo primo*.
+- Metric modulation (♩ = ♩.).
+- Fermatas, caesuras and breath marks, each with an optional playback length.
+- Time signatures, including compound, additive (3+2+3/8) and changes mid-piece. Pickup bars.
+- The tempo map is derived from the score, never stored separately, so it cannot fall out of sync.
+
+**Also in v0**
+
+Key signatures, clefs (including C clefs), grace notes, tuplets, ornaments, articulations, dynamics, repeats and voltas, D.C./D.S./coda, figured bass, transposing instruments, cue notes, ossias, editorial markings (brackets, critical notes).
+
+**Fixtures:** public-domain pieces as golden files: a Bach chorale (SATB, closed score), a Mozart piano sonata movement, a Haydn string quartet excerpt, a harpsichord piece with ornaments, an orchestral page with transposing instruments.
+
+## 4. Edit ops and the agent interface
+
+- Every change, from a person or an agent, is a typed op (`insert_events`, `transpose`, `set_tempo`, `add_slur`, …) applied as a transaction on a known score version. The op log gives undo, history, who made each change, and offline sync.
+- Agent edits arrive as **proposals**, drawn in signal orange over the score. You accept or reject them, whole or in part.
+- MCP server at `musica.teammirae.com/mcp`:
+  - Streamable HTTP transport. OAuth 2.1 as the MCP spec requires, with musica as the authorization server; you approve each client with your passkey.
+  - Tools: `list_scores`, `read` (a range of bars as `.musica` text), `apply_ops`, `propose_ops`, `validate`, `query` (search, range and voice-leading checks such as parallel fifths in SATB), `render` (SVG/PNG of a range), `render_audio` (audio of a range, once the audio engine exists).
+- The in-app agent panel uses the same tools, with models through Vercel AI Gateway.
+
+## 5. Engraving v0
+
+Our own SVG layout engine with Bravura: horizontal spacing, beaming, stems, accidentals, multiple voices per staff, collision avoidance, then whole-system line breaking. Built in stages: single staff, grand staff, SATB closed score, full orchestral score.
+
+## 6. Audio engine (sheet to audio)
+
+Our own engine, not a wrapper around MIDI playback. Two stages.
+
+**Stage 1: interpretation (score → performance)**
+
+Turns the notation into timed performance events, richer than MIDI:
+
+- Tempo map from tempo marks, rit./accel. curves, fermatas and metric modulation.
+- Repeats, voltas, D.C./D.S./coda unrolled into a playing order.
+- Dynamics as continuous curves (hairpins), not only steps.
+- Articulations (staccato, tenuto, accent, marcato, legato under slurs) as note length, attack and sample choice.
+- Ornaments realised by period conventions (trills from the upper note in Baroque music, mordents, turns, appoggiaturas). The realisation is editable.
+- Grace notes before or on the beat. Arpeggiated chords.
+- Pedal (sustain, una corda), string techniques (pizzicato, arco, tremolo, harmonics, con sordino, divisi), brass mutes.
+- Transposing instruments sounded at concert pitch.
+- **Tuning:** reference pitch (A = 440, 415, 430, 466) and temperaments (equal, quarter-comma meantone, Werckmeister III, Vallotti, Kirnberger III), which matter for harpsichord and organ.
+- Light humanisation (timing and velocity), off by default.
+
+**Stage 2: synthesis (performance → sound)**
+
+- DSP core in Rust, compiled to WebAssembly and run in an AudioWorklet. The same core renders offline, so exports match playback exactly.
+- **Sampler** for most instruments: multi-sampled velocity layers, round robins, articulation key-switching, legato transitions, release samples.
+- **Physical and additive models** where samples are weak or missing: plucked models for harpsichord and harp, additive pipe organ with stops, extended range for instruments.
+- Our own instrument definition format (mapping notes, velocities and articulations to sample zones), with SFZ import to use existing libraries.
+- Mixing: orchestral seating as default panning and depth, convolution reverb with hall impulse responses, a master limiter.
+- Samples streamed on demand per instrument from Blob storage, compressed, cached in the PWA for offline use.
+
+**Instruments**
+
+| Family | Instruments |
+|---|---|
+| Strings | Violin, viola, cello, double bass (solo and section) |
+| Woodwinds | Piccolo, flute, alto flute, oboe, oboe d'amore, cor anglais, clarinets (B♭, A, E♭), bass clarinet, bassoon, contrabassoon, recorders |
+| Brass | Horn, natural horn, trumpets (B♭, C, D, piccolo), natural trumpet, cornet, trombones (alto, tenor, bass), tuba, Wagner tuba |
+| Percussion | Timpani, snare, bass drum, cymbals, triangle, tam-tam, tambourine, glockenspiel, xylophone, marimba, vibraphone, tubular bells, celesta |
+| Keyboards | Piano, fortepiano, harpsichord (8′, 4′, lute stop, buff stop, two manuals), clavichord, pipe organ (stops and manuals), harmonium |
+| Plucked | Harp, classical guitar, lute, theorbo |
+| Voices | Soprano, alto, tenor, bass as solo and choir, sung on vowels (ah, oh, oo). Sung lyrics come later |
+
+**Sample sourcing:** the biggest risk. Candidates are openly licensed libraries (CC0 or CC-BY, checked one by one before use) plus our own recordings for gaps. Licences must allow redistribution in a public web app.
+
+**Interfaces**
+
+- Playback in the editor with a following cursor, loop, solo and mute, and tempo override.
+- Export to WAV, FLAC and MP3, plus MIDI for other tools.
+- MCP `render_audio`, so an agent can listen to a passage it has just written (as audio, or as an analysis of the rendered result).
+
+## 7. Editor UI
+
+Score view with selection and keyboard note entry, voice switching, the agent panel, a proposal view, playback controls, version history, and offline editing (IndexedDB queue that syncs the op log).
+
+## 8. Later
+
+Part extraction, PDF/MusicXML/MEI export, sharing, real-time collaboration, sung lyrics synthesis.
