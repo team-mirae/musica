@@ -121,6 +121,9 @@ class MemoryStore implements Store {
   }
 }
 
+/** Thrown when production has no session storage configured. */
+export class StoreUnavailable extends Error {}
+
 let store: Store | undefined;
 
 /** Lazily created so builds never need credentials. */
@@ -129,7 +132,7 @@ export function getStore(): Store {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (url && token) store = new RedisStore(new Redis({ url, token, automaticDeserialization: false }));
-  else if (process.env.VERCEL_ENV === "production") throw new Error("musica: session storage is not configured (no Redis credentials)");
+  else if (process.env.VERCEL_ENV === "production") throw new StoreUnavailable("Sessions are not available yet: session storage is not configured.");
   else store = new MemoryStore();
   return store;
 }

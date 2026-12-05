@@ -7,6 +7,7 @@ import { z } from "zod";
 import { GUIDE, INSTRUCTIONS } from "@/lib/server/guide";
 import { normalizePassphrase } from "@/lib/server/passphrase";
 import { agentEdit, readSession, SessionError } from "@/lib/server/sessions";
+import { StoreUnavailable } from "@/lib/server/store";
 
 const session = z.string().describe("The session passphrase shown in musica: seven words joined by hyphens.");
 const range = {
@@ -37,7 +38,7 @@ async function withSession(raw: string, fn: (passphrase: string) => Promise<Cont
   try {
     return await fn(p);
   } catch (e) {
-    if (e instanceof SessionError || e instanceof OpError) return fail(e.message);
+    if (e instanceof SessionError || e instanceof OpError || e instanceof StoreUnavailable) return fail(e.message);
     console.error("musica mcp: unexpected error", e instanceof Error ? e.message : e);
     return fail("Something went wrong on the server.");
   }
