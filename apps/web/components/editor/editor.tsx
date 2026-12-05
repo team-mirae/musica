@@ -68,10 +68,22 @@ export function Editor({ id }: { id: string }) {
   useEffect(() => {
     const el = scoreBox.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.max(360, Math.floor(el.clientWidth))));
+    // clientWidth includes the padding; the page is drawn inside it.
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const inner = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setWidth(Math.max(360, Math.floor(inner)));
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [local]);
+
+  // Keep the bar that is playing in view.
+  useEffect(() => {
+    if (playingBar === null) return;
+    scoreBox.current?.querySelector(`[data-bar="${playingBar}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [playingBar]);
 
   const parsed = useMemo(() => check(source), [source]);
   const score = parsed.score;
@@ -350,7 +362,14 @@ export function Editor({ id }: { id: string }) {
                   key={b.bar}
                   type="button"
                   className={`${styles.barHit} ${selectedBar === b.bar ? styles.barSelected : ""} ${playingBar === b.bar ? styles.barPlaying : ""}`}
-                  style={{ left: b.x, top: b.y, width: b.width, height: b.height }}
+                  data-bar={b.bar}
+                  // Proportional, so the boxes stay on the music if the SVG is scaled to fit.
+                  style={{
+                    left: `${(b.x / engraved.width) * 100}%`,
+                    top: `${(b.y / engraved.height) * 100}%`,
+                    width: `${(b.width / engraved.width) * 100}%`,
+                    height: `${(b.height / engraved.height) * 100}%`,
+                  }}
                   aria-label={`Bar ${b.bar}`}
                   onClick={() => selectBar(b.bar)}
                 />

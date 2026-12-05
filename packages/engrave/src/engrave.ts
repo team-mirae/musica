@@ -296,6 +296,10 @@ export function engrave(score: Score, options: EngraveOptions = {}): EngraveResu
   const hasDynamics = (si: number) =>
     score.lines.some((l) => staffOfVoice.get(l.voice) === si && l.events.some((e) => e.kind !== "space" && (e.dynamic || e.hairpin)));
   const staffTops: number[] = [];
+  /** Room under each staff for its dynamics and lyrics, in staff spaces. */
+  const staffBelow: number[] = [];
+  /** Usual space from each staff's bottom line to the next staff's top line. */
+  const staffGapAfter: number[] = [];
   let y = 0;
   staves.forEach((st, si) => {
     staffTops.push(y);
@@ -303,6 +307,8 @@ export function engrave(score: Score, options: EngraveOptions = {}): EngraveResu
     const multiVoice = st.voices.length > 1;
     const below = (hasDynamics(si) ? (multiVoice ? 4.2 : 2.6) : 0) + lyricVerses * 2.4;
     const gap = st.lastOfPart ? 7 : 5.5;
+    staffBelow.push(below);
+    staffGapAfter.push(gap + below);
     y += 4 + gap + below;
   });
   const systemStaffHeight = y - (staves.length ? 7 - 4 : 0);
@@ -351,7 +357,33 @@ export function engrave(score: Score, options: EngraveOptions = {}): EngraveResu
     const top = cursorY + Math.max(topPad, (reach - 8) / 2 + 3.5);
     const x0 = margin + sys.left;
     const systemRight = margin + totalW;
-    const staffY = (si: number) => top + staffTops[si]!;
+    // Staves are spread per system: a gap grows when notes on ledger lines
+    // above a staff, or below the one over it, would reach into it.
+    const hiP = staves.map(() => 8);
+    const loP = staves.map(() => 0);
+    for (const plan of sys.plans) {
+      for (const p of placedByBar.get(plan.bar)!) {
+        const si = staffOfVoice.get(p.voice);
+        if (si === undefined || p.e.kind !== "note") continue;
+        for (const n of p.e.notes) {
+          const pp = diatonicIndex(n.pitch) - CLEF_BOTTOM[staves[si]!.clef];
+          hiP[si] = Math.max(hiP[si]!, pp);
+          loP[si] = Math.min(loP[si]!, pp);
+        }
+      }
+    }
+    const NOTE_CLEARANCE = 1.2;
+    const sysTops: number[] = [0];
+    for (let si = 1; si < staves.length; si++) {
+      const under = Math.max(staffBelow[si - 1]!, -loP[si - 1]! / 2 + 0.6);
+      const over = Math.max(0, (hiP[si]! - 8) / 2 + 0.6);
+      sysTops.push(sysTops[si - 1]! + 4 + Math.max(staffGapAfter[si - 1]!, under + over + NOTE_CLEARANCE));
+    }
+    const lastSi = staves.length - 1;
+    const sysStaffHeight = staves.length
+      ? sysTops[lastSi]! + Math.max(systemStaffHeight - staffTops[lastSi]!, 4 + Math.max(staffBelow[lastSi]!, -loP[lastSi]! / 2 + 0.6) + 1)
+      : systemStaffHeight;
+    const staffY = (si: number) => top + sysTops[si]!;
     // Highest staff position on the first staff in this system, for marks above it.
     let highP = 8;
     for (const plan of sys.plans) {
@@ -811,7 +843,7 @@ export function engrave(score: Score, options: EngraveOptions = {}): EngraveResu
     for (const [, t] of openTies) if (t.system === sysIndex) curve(t.x, t.y + (t.up ? 0.6 : -0.6), systemEnd - 0.3, t.y + (t.up ? 0.6 : -0.6), !t.up, 0.18);
     for (const [, list] of openSlurs) for (const s of list) if (s.system === sysIndex) curve(s.x, s.y, systemEnd - 0.3, s.y, s.up, 0.22);
 
-    cursorY = top + systemStaffHeight + systemGap;
+    cursorY = top + sysStaffHeight + systemGap;
     void markY;
   });
 

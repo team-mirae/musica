@@ -58,6 +58,7 @@ Per staff and bar, a map from diatonic index to the current alteration starts fr
 - A staff gets extra room below for dynamics: 2.6 sp, or 4.2 sp when it holds two voices whose stems hang below.
 - Each lyric verse gets 2.4 sp.
 - Each line reserves room above for the highest note on its first staff, so tempo marks clear it.
+- Those gaps are minimums. Each line (system) spreads its own staves: the gap between two staves is at least the room the upper staff's notes need below it (the lowest notehead in that line, in half-spaces below the bottom line, plus 0.6 sp for the notehead), or its dynamics/lyric room if larger, plus the room the lower staff's notes need above it (highest notehead plus 0.6 sp), plus 1.2 sp clearance. Without this, ledger-line notes on an inner staff ran into the dynamics of the staff above, since only the first staff was measured. Stems are not counted: notes far from the staff point their stems back towards it. Tested in `engrave.test.ts` ("spreads staves so ledger-line notes clear the dynamics of the staff above").
 
 ## Notes, stems and beams
 
@@ -96,7 +97,7 @@ The result includes a box per bar, which the editor overlays with buttons for se
 Not yet handled:
 
 - collision avoidance between voices beyond seconds and rest offsets;
-- skyline-based vertical spacing;
+- skyline-based vertical spacing (gaps are per line from note extremes, not per column, so one high note widens the whole line's gap);
 - cross-staff beams;
 - courtesy accidentals;
 - slurs that avoid notes in between;

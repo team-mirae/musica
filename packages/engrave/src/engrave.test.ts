@@ -42,4 +42,25 @@ describe("engrave", () => {
     expect(beamGroup({ groups: [6], den: 8 })).toBe(3 / 8);
     expect(beamGroup({ groups: [4], den: 4 })).toBe(1 / 4);
   });
+  it("spreads staves so ledger-line notes clear the dynamics of the staff above", () => {
+    const src = (pitch: string) =>
+      parse(`musica 0.1\npart a "A" instrument=violin staves=1 clefs=treble\npart b "B" instrument=violin staves=1 clefs=treble\nvoice a a\nvoice b b\n1 a: a4/1!pp\n1 b: ${pitch}/1`).score;
+    const sp = 8;
+    // Staff-line y positions (full-width horizontal lines), then the top line of the second staff.
+    const staffLines = (svg: string) =>
+      [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="\2"/g)]
+        .filter((m) => Number(m[3]) - Number(m[1]) > 100)
+        .map((m) => Number(m[2]))
+        .filter((y, i, a) => a.indexOf(y) === i)
+        .sort((x, y) => x - y);
+    const plain = staffLines(engrave(src("a4"), { width: 600, sp }).svg);
+    const high = engrave(src("c7"), { width: 600, sp });
+    const lines = staffLines(high.svg);
+    const dynY = Number(/<text class="m" x="[\d.]+" y="([\d.]+)">\uE520\uE520</.exec(high.svg)?.[1]);
+    // c7 sits 5.5 spaces above the top line of a treble staff.
+    const headTop = lines[5]! - 6 * sp;
+    expect(lines[5]! - lines[4]!).toBeGreaterThan(plain[5]! - plain[4]!);
+    expect(dynY).toBeGreaterThan(lines[4]!);
+    expect(headTop).toBeGreaterThan(dynY + 0.5 * sp);
+  });
 });

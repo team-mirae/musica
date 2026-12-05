@@ -167,8 +167,10 @@
   outline-offset: -2px;
 }
 
-.barPlaying {
-  background: rgba(31, 53, 201, 0.1);
+.barPlaying,
+.barPlaying:hover {
+  background: rgba(31, 53, 201, 0.14);
+  box-shadow: inset 3px 0 0 var(--ultramarine);
 }
 
 .previewing {

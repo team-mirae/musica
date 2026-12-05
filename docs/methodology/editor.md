@@ -13,7 +13,7 @@
 | Area | Contents |
 |---|---|
 | Top bar | Play/Stop (from the selected bar), tempo 50–150%, Export (.musica, MIDI, WAV) |
-| Score | The engraving, redrawn on change and at the container's width (6.5 px per staff space below 560 px, else 8). An invisible button over each bar selects it; the bar under the playhead is tinted |
+| Score | The engraving, redrawn on change and at the container's content width (its width minus padding; 6.5 px per staff space below 560 px, else 8). An invisible button over each bar selects it; the bar under the playhead is tinted with a bar-start rule and scrolled into view. The buttons are placed in percentages of the engraving's width and height, so they stay on the music when the SVG is scaled down to fit (`max-width: 100%`); absolute pixels drifted off the bars, increasingly towards the bottom of tall scores |
 | Panel | Agent (start a session, passphrase, copy line, MCP setup, direct-edit switch, new passphrase, end), Proposals (accept, reject, preview), Bar (the selected bar's lines), Source (the whole text, apply with ⌘/Ctrl+Enter), Problems (errors and warnings) |
 
 ## Editing
